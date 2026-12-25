@@ -246,7 +246,7 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
    <div id="reviewBreakdown" class="review-breakdown"></div>
    <div class="review-total"><div><b id="reviewTotalLabel">Total del pedido</b><span id="reviewTotalNote"></span></div><strong id="reviewTotal">S/0.00</strong></div>
    <div class="review-actions"><button type="button" class="review-secondary" onclick="returnToMenu()">Volver a pedir</button><button type="button" id="sendOrder" class="review-primary" onclick="sendOrder()">Enviar pedido →</button></div>
-   <p class="review-status">Caja revisará tu pedido antes de enviarlo a cocina. Consulta el estado en este navegador.</p>
+   <p class="review-status">Tu pedido llegará a caja y se abrirá WhatsApp con los detalles. Podrás consultar el estado al volver a esta página.</p>
   </div>
  </footer>
 </section>
@@ -548,9 +548,8 @@ function renderWebStatus(data,fresh){
  }
  refreshPublicStatus();
 }
-function sendWebNotice(){
- if(!webOrder)return;
- const r=webOrder, code=String(r.solicitudId||"").slice(-8).toUpperCase();
+function webNoticeUrl(r){
+ const code=String(r.solicitudId||"").slice(-8).toUpperCase();
  const mode={mesa:"en mesa",llevar:"para llevar",delivery:"por delivery"}[r.modalidad];
  const lines=["Hola, envié el pedido web #"+code+" ("+mode+").",""];
  for(const i of r.items||[]){
@@ -563,7 +562,11 @@ function sendWebNotice(){
  if(r.direccion)lines.push("Dirección: "+r.direccion);
  if(r.comentario)lines.push("Comentario: "+r.comentario);
  lines.push("","Total: "+money((r.estado==="aceptado"?r.totalConfirmadoCentimos:r.totalCentimos)/100));
- window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(lines.join("\n")),"_blank","noopener,noreferrer");
+ return "https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(lines.join("\n"));
+}
+function sendWebNotice(){
+ if(!webOrder||webOrder.estado==="rechazado")return;
+ window.location.assign(webNoticeUrl(webOrder));
 }
 async function sendOrder(){
  if(sendingWeb)return;
@@ -587,7 +590,17 @@ async function sendOrder(){
   for(const id of Object.keys(customizations))delete customizations[id];
   document.getElementById("generalComment").value="";document.getElementById("deliveryAddress").value="";
   render();returnToMenu();window.scrollTo({top:0,behavior:"smooth"});
-  toast("Pedido enviado a caja. Espera su confirmación.");
+  toast("Pedido enviado a caja. Abriendo WhatsApp…");
+  // Abrimos WhatsApp solamente después de guardar el pedido en Firestore.
+  // Navegar en la misma pestaña evita depender de ventanas emergentes tras await.
+  try {
+   if(webOrder?.solicitudId===result.solicitudId&&webOrder.estado!=="rechazado"){
+    window.location.assign(webNoticeUrl(webOrder));
+   }
+  } catch (noticeError) {
+   console.warn("Aviso de WhatsApp:",noticeError);
+   toast("Pedido guardado. Puedes abrir WhatsApp desde el aviso de tu pedido.");
+  }
  }catch(err){
   console.error("Pedido web:",err);
   if(err.message==="PENDING") {returnToMenu();window.scrollTo({top:0,behavior:"smooth"});toast("Ya tienes un pedido pendiente.");}
