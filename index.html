@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f0e4">
+<title>D' KATTY · Menú digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@400;700&family=Kalam:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#f7f0e4;--ink:#342c25;--muted:#796a59;--terra:#c96a45;--chalk:#f3eddf;--mint:#b5d8bb;--pink:#e4b0c5;--blue:#a9cde0;--yellow:#e8dfa3;--peach:#e6b69a}
+*{box-sizing:border-box}
+html{background:#e9dfcf;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font-family:"Amatic SC","Kalam",cursive;background:#e9dfcf}
+.topbar{height:64px;position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;
+ padding:0 clamp(14px,4vw,28px);background:#fffaf1f2;border-bottom:1px solid #d8cbb8;box-shadow:0 2px 10px #49331d12;backdrop-filter:blur(12px)}
+.brand{font-size:clamp(15px,3vw,20px);font-weight:700;letter-spacing:.01em}
+.brand span{font-weight:500}
+.top-actions{display:flex;align-items:center;gap:12px}
+.status{border:1px solid #bdd6c2;background:#e4f1e6;color:#477653;padding:6px 10px;border-radius:30px;font-size:12px;font-weight:600;white-space:nowrap}
+.status:before{content:"";display:inline-block;width:7px;height:7px;background:#58a16b;border-radius:50%;margin-right:6px}
+.cart{font-size:21px;position:relative}
+.cart b{position:absolute;right:-8px;top:-7px;display:grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:20px;background:var(--terra);color:white;font:700 10px Arial}
+main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
+.scene{position:relative;width:100%;line-height:0;overflow:hidden;background:#e8ddc9}
+.scene-bg{width:100%;height:auto;display:block}
+.chalk-area{position:absolute;left:18.1%;top:12.7%;width:67.8%;height:80.1%;color:var(--chalk);line-height:normal;
+ display:flex;flex-direction:column;justify-content:flex-start;padding:1.4% 1.5% 1%;overflow:hidden}
+.chalk-head{display:flex;align-items:center;justify-content:space-between;gap:5px;border-bottom:1px solid #f2e9d32a;padding:0 0 7px;margin-bottom:6px}
+.menu-title{font-family:"Amatic SC","Kalam",cursive;font-size:clamp(34px,7.5vw,52px);font-weight:700;line-height:.88;letter-spacing:.025em;color:#eee6d1;text-shadow:1px 1px 0 #8d8065,0 0 1px #f8f0df}
+.base-price{font-family:"Amatic SC","Kalam",cursive;font-size:clamp(29px,6.2vw,43px);font-weight:700;color:var(--yellow);white-space:nowrap;letter-spacing:.015em;text-shadow:0 0 1px #f4e9b8}
+.section{margin:0 0 5px}
+.section-title{font-family:"Amatic SC","Kalam",cursive;font-size:clamp(19px,4.3vw,29px);font-weight:700;letter-spacing:.035em;color:#e5d9ad;margin:0 0 1px;padding-bottom:2px;border-bottom:1px dashed #e7dfc54a}
+.dish-row{min-height:clamp(25px,6.0vw,38px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;border-bottom:1px dotted #ffffff1c}
+.dish-label{min-width:0;display:flex;align-items:center;gap:5px;font-family:"Amatic SC","Kalam",cursive;font-size:clamp(17px,3.9vw,25px);font-weight:700;letter-spacing:.018em;line-height:.98;text-transform:uppercase;color:var(--mint);text-shadow:0 1px 1px #0009,0 0 1px currentColor,0 0 2px currentColor}
+.dish-row:nth-of-type(2n) .dish-label{color:var(--peach)}
+.dish-dot{font-size:.72em;color:var(--mint);flex:0 0 auto}
+.dish-row:nth-of-type(2n) .dish-dot{color:var(--pink)}
+.price{font-family:"Amatic SC","Kalam",cursive;color:var(--yellow);font-size:.88em;font-weight:700;white-space:nowrap;margin-left:3px;letter-spacing:.015em}
+.qty{display:grid;grid-template-columns:26px 25px 26px;align-items:center;gap:2px;height:27px;padding:2px;border-radius:8px;
+ background:linear-gradient(180deg,#35413e,#27302e);border:1px solid #77827c;box-shadow:inset 0 1px 2px #ffffff20,0 2px 3px #0007;flex:0 0 auto}
+.qty button{height:21px;width:26px;padding:0;border:1px solid #65736d;border-radius:5px;background:linear-gradient(#3b4844,#29332f);color:#dce5df;font:500 19px/18px Arial;cursor:pointer;touch-action:manipulation}
+.qty button:active{background:#65776e;transform:scale(.94)}
+.qty output{color:white;text-align:center;font:600 13px/1 Arial;text-shadow:0 1px 2px #000}
+.chalk-separator{height:7px;margin:1px 0 5px;border-top:2px solid #c8d6d9;border-radius:50%;transform:skewY(-1deg);opacity:.85}
+.entry-title{font-family:"Amatic SC","Kalam",cursive;font-size:clamp(23px,5vw,33px);font-weight:700;color:var(--blue);margin:0 0 3px;line-height:.95;letter-spacing:.025em}
+.entry-title:after{content:"";display:block;width:94px;max-width:65%;border-bottom:2px solid var(--blue);border-radius:50%;margin-top:2px}
+.entry-row .dish-label{color:var(--pink)}
+.entry-row:nth-child(2n) .dish-label{color:var(--peach)}
+.footer{position:sticky;bottom:0;z-index:9;background:#fff8edF2;border-top:1px solid #d5c5ad;box-shadow:0 -5px 18px #49331d18;padding:9px 14px max(12px,env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
+.footer-inner{width:min(100%,650px);margin:auto}
+.total-line{text-align:center;color:#77583f;font-size:14px;font-weight:700;margin:0 0 8px}
+.total-line span{font-weight:500;color:#8a7968}
+.order-btn{width:100%;height:47px;border:1px solid #b85b3b;border-radius:9px;background:linear-gradient(#d77c55,#c76543);color:#fff;font:700 15px "Roboto Condensed",sans-serif;letter-spacing:.025em;box-shadow:0 3px 7px #8e452b35;cursor:pointer;transition:filter .15s,transform .15s}
+.order-btn:active{transform:translateY(1px);filter:brightness(.96)}
+.toast{position:fixed;z-index:20;left:50%;bottom:100px;transform:translate(-50%,10px);opacity:0;pointer-events:none;transition:.2s;
+ max-width:90vw;padding:11px 15px;border-radius:9px;background:#28342e;color:#fff;font:13px Arial;text-align:center;box-shadow:0 5px 18px #0004}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:681px){main{padding-top:24px}.scene{border-radius:2px;box-shadow:0 12px 30px #4c38241c}}
+@media(max-width:420px){
+ .topbar{height:58px}.status{font-size:10px;padding:5px 8px}.top-actions{gap:9px}
+ .chalk-area{padding-top:1.2%}
+ .dish-row{min-height:clamp(24px,6.15vw,29px)}
+ .qty{grid-template-columns:23px 22px 23px;height:25px;gap:1px}
+ .qty button{width:23px;height:20px;font-size:17px;line-height:17px}
+ .qty output{font-size:12px}
+ .dish-label{font-size:clamp(15px,3.8vw,19px)}
+ .section-title{font-size:clamp(13px,3.5vw,16px)}
+}
+.original-menu{display:block;width:clamp(105px,29vw,190px);height:auto;max-height:62px;object-fit:contain;object-position:left center}.original-entry{display:block;width:clamp(85px,23vw,145px);height:clamp(26px,5.4vw,38px);object-fit:contain;object-position:left center}.entry-title:after{display:none}.chalk-head{border-bottom:0}.menu-title{flex:1}
+/* Segunda pantalla: conserva intacto el estilo de la pizarra. */
+[hidden]{display:none!important}
+#reviewScreen{--admin-bg:#FCF9F4;--admin-ink:#2A2523;--admin-muted:#75675B;--admin-border:#DFD2BE;--admin-terra:#C1583A;--admin-sage:#587363;--admin-sage-bg:#E3EFE8;min-height:100dvh;background:var(--admin-bg);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--admin-ink)}
+#reviewScreen button,#reviewScreen textarea,#editDishDialog button,#editDishDialog textarea,#quantityDialog button{font:inherit}
+#reviewScreen button,#editDishDialog button,#quantityDialog button{cursor:pointer;touch-action:manipulation}
+.review-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 20px;background:var(--admin-ink);color:#FCF9F4}
+.review-header strong{font-size:18px;letter-spacing:-.04em}.review-header small{font-size:12px;color:#E6DAC8}
+.review-main{width:min(100%,680px);margin:auto;padding:25px 16px 18px;animation:review-in .3s ease both}
+.review-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.review-top h1{font-size:26px;line-height:1.18;margin:0;letter-spacing:-.035em}
+.review-top p{font-size:13px;line-height:1.5;color:var(--admin-muted);margin:6px 0 0}
+.review-back{border:1px solid var(--admin-border);background:white;color:var(--admin-ink);border-radius:10px;padding:10px 12px;font-size:13px!important;font-weight:700!important;white-space:nowrap}
+.review-hint{padding:12px 14px;border-radius:12px;background:var(--admin-sage-bg);border:1px solid #C6DACD;color:#244032;font-size:13px;line-height:1.55;margin-bottom:16px}
+.review-group{margin:0 0 20px}
+.review-group h2,.review-panel h2{font-size:14px;font-weight:750;margin:0 0 10px}
+.review-list{display:grid;gap:8px}
+.plate-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px;background:white;border:1px solid var(--admin-border);border-radius:12px;color:var(--admin-ink);transition:background .15s,border-color .15s}
+.plate-card:hover,.plate-card:focus-visible{background:#F5F8F4;border-color:#A1B6A7}.plate-card:active{transform:scale(.99)}
+.plate-qty{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#F1E8DA;font-size:14px;font-weight:800;color:#6B4D31}
+.plate-info{flex:1;min-width:0;display:grid;gap:4px}
+.plate-info strong{font-size:14px;line-height:1.35}.plate-info span{color:var(--admin-muted);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.plate-info small{font-size:11px;color:var(--admin-sage);font-weight:700}
+.plate-right{display:grid;gap:4px;flex:none;text-align:right;align-self:center;font-size:13px;font-weight:750}
+.plate-right span{font-size:12px;color:var(--admin-terra)}
+.review-panel{background:white;border:1px solid var(--admin-border);border-radius:13px;padding:16px;margin:0 0 14px}
+.mode-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mode-options button{display:grid;gap:6px;place-items:center;min-height:72px;border-radius:10px;border:1px solid var(--admin-border);background:#FCF9F4;color:var(--admin-ink);font-size:13px!important;font-weight:700!important}
+.mode-options button span{font-size:22px;line-height:1}
+.mode-options button[aria-pressed="true"]{background:var(--admin-sage-bg);border-color:#7BA38E;color:#244032}
+.review-field{font-size:13px;display:block;font-weight:700;margin:0 0 8px}
+.review-note{display:block;width:100%;border:1px solid #DDD0BC;min-height:78px;padding:12px;border-radius:10px;resize:vertical;font-size:14px;background:#FCF9F4;color:#2A2523;box-sizing:border-box;line-height:1.5}
+.review-note:focus{outline:2px solid #A2BDAC;outline-offset:1px}
+.review-warning{margin:0 0 14px;padding:12px 14px;color:#6B4D0E;border:1px solid #E4D1A1;background:#FBF0D1;border-radius:10px;font-size:13px;line-height:1.5}
+.review-footer{position:sticky;bottom:0;background:#FCF9F4;border-top:1px solid #DFD2BE;padding:14px 16px max(14px,env(safe-area-inset-bottom));z-index:10;box-shadow:0 -8px 25px #2A25230A}
+.review-footer-inner{width:min(100%,648px);margin:auto}
+.review-total{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.review-total div{display:grid;gap:4px}.review-total strong{font-size:25px;font-weight:800;letter-spacing:-.04em;color:#244032}.review-total span{font-size:12px;color:var(--admin-muted)}
+.review-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:9px}
+.review-primary,.review-secondary{min-height:46px;border:0;border-radius:10px;font:700 14px system-ui,sans-serif!important;padding:12px 13px;line-height:1.25}
+.review-primary{background:#C1583A;color:white}.review-primary:hover{background:#9A4A36}
+.review-secondary{background:#F7F1E8;border:1px solid #DFD2BE;color:#2A2523}
+#sendOrder{background:#587363;color:white}
+#sendOrder:hover{background:#41604F}
+.review-status{font-size:11px;color:var(--admin-muted);text-align:center;margin:9px 0 0;line-height:1.4}
+#editDishDialog,#quantityDialog{color:#2A2523;background:#FCF9F4;border:1px solid #DFD2BE;border-radius:17px;padding:0;width:min(94vw,460px);max-height:90dvh;overflow:auto;box-shadow:0 18px 80px #2A25234D;font-family:Inter,system-ui,sans-serif;box-sizing:border-box}
+#editDishDialog::backdrop,#quantityDialog::backdrop{background:#1E1B1A99;backdrop-filter:blur(2px)}
+.dialog-header{background:#2A2523;color:#FCF9F4;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dialog-header h2{font-size:17px;margin:0;line-height:1.3}.dialog-close{border:0;background:transparent;color:white;padding:6px;font-size:21px!important}
+.dialog-body{padding:18px}.dialog-body p{font-size:13px;margin:0 0 13px;line-height:1.55;color:#75675B}
+.side-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.side-choice{border:1px solid #DDD0BC;background:white;color:#2A2523;border-radius:10px;padding:12px 10px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:13px!important}
+.side-choice[aria-pressed="true"]{background:#E3EFE8;border-color:#7BA38E;color:#244032;font-weight:700!important}
+.side-choice:disabled{opacity:.5;cursor:not-allowed!important}
+.side-count{font-size:12px;color:#587363;font-weight:700;margin-bottom:13px}
+.dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+#editDishDialog[open],#quantityDialog[open]{animation:review-in .2s ease both}
+@keyframes review-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#reviewScreen *,#editDishDialog,#quantityDialog{animation:none!important;transition:none!important}}
+@media(max-width:380px){.review-main{padding-inline:12px}.review-top h1{font-size:23px}.plate-card{padding:11px;gap:8px}.review-footer{padding-inline:12px}.review-actions{grid-template-columns:1fr 1.3fr}.mode-options button{font-size:12px!important}}
+
+/* Pizarra adaptable: la zona central de la foto crece con el contenido;
+   la madera superior e inferior y los detalles de la pared conservan su proporción. */
+.scene{isolation:isolate;line-height:normal;overflow:hidden;padding:21.6% 0 24%;aspect-ratio:auto}
+.scene-art{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1;pointer-events:none}
+.chalk-area{position:relative;top:auto;left:auto;margin-left:18.6%;width:66.8%;height:auto;min-height:clamp(445px,135vw,920px);padding:0 1.6% 1.4%;overflow:visible;display:block;z-index:1}
+.chalk-head{min-height:55px;margin:0 0 10px;padding:0 0 7px;gap:8px}
+.dish-row{min-height:38px;padding:5px 0;gap:5px}
+.dish-label{line-height:1.08}
+.dish-label>span:last-child{min-width:0;overflow-wrap:anywhere}
+.qty{grid-template-columns:29px 22px 29px;gap:2px;height:36px;padding:2px}
+.qty button{width:29px;height:30px;line-height:27px;font-size:21px}
+.qty output{font-size:13px}
+.section{margin-bottom:8px}
+.section-title{line-height:1.1}
+.chalk-separator{margin:6px 0}
+.entry-title{margin:5px 0 8px}
+@media(max-width:420px){
+ .chalk-area{padding:0 1.4% 2%}
+ .chalk-head{min-height:46px}
+ .dish-row{min-height:36px;padding:5px 0}
+ .qty{grid-template-columns:26px 19px 26px;height:34px;gap:1px}
+ .qty button{width:26px;height:28px;font-size:19px;line-height:25px}
+ .dish-label{font-size:clamp(16px,4.1vw,19px)}
+}
+@media(max-width:340px){
+ .qty{grid-template-columns:23px 18px 23px;height:32px}
+ .qty button{width:23px;height:26px}
+ .dish-label{font-size:15px}
+}
+#reviewScreen .mode-options button small{font-size:10px;font-weight:600;color:var(--admin-muted);line-height:1.2}
+.review-breakdown{font-size:12px;color:var(--admin-muted);display:grid;gap:4px;margin:0 0 10px}
+.review-breakdown div{display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="brand">D' KATTY <span>– MENÚ DIGITAL</span></div>
+ <div class="top-actions"><div class="status">En Servicio / Abierto</div><div class="cart" aria-label="Carrito">🛒<b id="cartCount">0</b></div></div>
+</header>
+<main>
+ <div class="scene">
+  <svg class="scene-art" id="sceneArt" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 941 1672" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+     <image id="scenePhoto" href="./pizarra.png" width="941" height="1672"/>
+     <clipPath id="sceneTopClip" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="941" height="740"/></clipPath>
+     <clipPath id="sceneMidClip" clipPathUnits="userSpaceOnUse"><rect id="sceneMid" x="0" y="740" width="941" height="500"/></clipPath>
+     <clipPath id="sceneBottomClip" clipPathUnits="userSpaceOnUse"><rect id="sceneBottom" x="0" y="1240" width="941" height="432"/></clipPath>
+    </defs>
+    <g clip-path="url(#sceneTopClip)"><use href="#scenePhoto"/></g>
+    <g clip-path="url(#sceneMidClip)"><use id="sceneMidImage" href="#scenePhoto"/></g>
+    <g clip-path="url(#sceneBottomClip)"><use id="sceneBottomImage" href="#scenePhoto"/></g>
+  </svg>
+  <div class="chalk-area">
+   <div class="chalk-head"><div class="menu-title"><img class="original-menu" alt="Menú" src="./titulo-menu.svg"></div><div class="base-price">S/ 11.00</div></div>
+   <section class="section" aria-label="Menú de S/ 11.00"><div id="menu11"></div></section>
+   <div class="chalk-separator"></div>
+   <section class="section"><h2 class="section-title">ESPECIALES S/ 13.00</h2><div id="menu13"></div></section>
+   <div class="chalk-separator"></div>
+   <section class="section"><h2 class="section-title">ESPECIALES S/ 17.00</h2><div id="menu17"></div></section>
+   <div class="chalk-separator"></div>
+   <h2 class="entry-title"><img class="original-entry" alt="Entrada" src="./titulo-entrada.svg"></h2><section class="section" id="entries"></section>
+  </div>
+ </div>
+</main>
+<footer class="footer">
+ <div class="footer-inner">
+  <div class="total-line" id="totalLine">Total: S/ 0.00 <span>· 0 Menús</span></div>
+  <button class="order-btn" onclick="makeOrder()">HACER PEDIDO&nbsp; →</button>
+ </div>
+</footer>
+
+<section id="reviewScreen" hidden aria-label="Personalizar pedido">
+ <header class="review-header"><strong>D' KATTY</strong><small>Tu pedido</small></header>
+ <div class="review-main">
+  <div class="review-top"><div><h1 tabindex="-1" id="reviewTitle">Personaliza tu pedido</h1><p id="reviewCounts"></p></div><button type="button" class="review-back" onclick="returnToMenu()">← Volver a pedir</button></div>
+  <div class="review-hint">Presiona sobre un plato para elegir sus acompañamientos o añadir una indicación. Las presas se asignan al azar, según disponibilidad.</div>
+  <div class="review-warning" id="reviewWarning" hidden></div>
+  <div id="reviewItems"></div>
+  <section class="review-panel" aria-labelledby="modeHeading">
+   <h2 id="modeHeading">¿Cómo deseas tu pedido?</h2>
+   <div class="mode-options">
+    <button type="button" data-mode="llevar" aria-pressed="true" onclick="chooseMode('llevar')"><span aria-hidden="true">🛍️</span>Para llevar<small>+S/1 por segundo</small></button>
+    <button type="button" data-mode="mesa" aria-pressed="false" onclick="chooseMode('mesa')"><span aria-hidden="true">🍽️</span>En mesa<small>Sin recargo</small></button>
+    <button type="button" data-mode="delivery" aria-pressed="false" onclick="chooseMode('delivery')"><span aria-hidden="true">🛵</span>Delivery<small>Envío gratis · envase S/1</small></button>
+   </div>
+  </section>
+  <section class="review-panel"><label for="generalComment" class="review-field">Comentario general (opcional)</label><textarea id="generalComment" class="review-note" maxlength="450" placeholder="Ej. recoger a las 12:30, sin cebolla en las entradas, indicaciones de entrega…"></textarea></section>
+ </div>
+ <footer class="review-footer">
+  <div class="review-footer-inner">
+   <div id="reviewBreakdown" class="review-breakdown"></div>
+   <div class="review-total"><div><b id="reviewTotalLabel">Total del pedido</b><span id="reviewTotalNote"></span></div><strong id="reviewTotal">S/0.00</strong></div>
+   <div class="review-actions"><button type="button" class="review-secondary" onclick="returnToMenu()">Volver a pedir</button><button type="button" id="sendOrder" class="review-primary" onclick="sendOrder()">Enviar mensaje →</button></div>
+   <p class="review-status">Se abrirá WhatsApp con tu pedido listo para enviar.</p>
+  </div>
+ </footer>
+</section>
+<dialog id="editDishDialog" aria-labelledby="editDishTitle">
+ <div class="dialog-header"><h2 id="editDishTitle">Modificar plato</h2><button class="dialog-close" type="button" aria-label="Cerrar" onclick="cancelEdit()">×</button></div>
+ <div class="dialog-body">
+  <div id="sidePanel">
+   <p>Elige hasta 3 acompañamientos. El arroz viene seleccionado por defecto; puedes quitarlo.</p>
+   <div id="sideChoices" class="side-grid"></div><div id="sideCount" class="side-count" aria-live="polite"></div>
+   <p>Las presas son aleatorias según disponibilidad.</p>
+  </div>
+  <label for="dishComment" class="review-field">Indicación para este pedido (opcional)</label><textarea id="dishComment" class="review-note" maxlength="180" placeholder="Ej. sin cebolla, poco picante…"></textarea>
+  <div class="dialog-actions"><button type="button" class="review-secondary" onclick="cancelEdit()">Cancelar</button><button type="button" class="review-primary" onclick="saveDish()">Guardar cambios</button></div>
+ </div>
+</dialog>
+<dialog id="quantityDialog" aria-labelledby="quantityTitle">
+ <div class="dialog-header"><h2 id="quantityTitle">Revisa las cantidades</h2><button class="dialog-close" type="button" aria-label="Cerrar" onclick="document.getElementById('quantityDialog').close()">×</button></div>
+ <div class="dialog-body">
+  <p id="quantityMessage"></p>
+  <div class="dialog-actions"><button type="button" class="review-secondary" onclick="document.getElementById('quantityDialog').close()">Cambiar cantidades</button><button type="button" class="review-primary" onclick="document.getElementById('quantityDialog').close();openReview()">Continuar</button></div>
+ </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const mains=[
+ {id:'arroz-pollo',name:'Arroz c/ pollo',price:11},
+ {id:'aji-gallina',name:'Ají d’ gallina',price:11},
+ {id:'estofado-pollo',name:'Estofado d’ pollo',price:11},
+ {id:'cau-cau',name:'Cau-cau',price:11},
+ {id:'lomo-pollo',name:'Lomo d’ pollo c/ verduras',price:11},
+ {id:'seco-ternera',name:'Seco d’ ternera',price:11},
+ {id:'alita-broaster',name:'Alita broaster',price:13},
+ {id:'churrasco',name:'Churrasco encebollado',price:13},
+ {id:'cuy',name:'Cuy',price:17},
+ {id:'frejolada-pato',name:'Frejolada de pato',price:17}
+];
+const entries=[
+ {id:'ceviche',name:'Ceviche'},
+ {id:'sopa-fideos',name:'Sopa d’ fideos y pollo'},
+ {id:'papa-huancaina',name:'Papa huancaína'}
+];
+const qty={};
+[...mains,...entries].forEach(x=>qty[x.id]=0);
+function row(item,isEntry=false){
+ return `<div class="dish-row ${isEntry?'entry-row':''}">
+  <div class="dish-label"><span class="dish-dot">•</span><span>${item.name}</span></div>
+  <div class="qty"><button type="button" aria-label="Restar ${item.name}" onclick="changeQty('${item.id}',-1)">−</button>
+  <output id="q-${item.id}">0</output><button type="button" aria-label="Agregar ${item.name}" onclick="changeQty('${item.id}',1)">+</button></div>
+ </div>`;
+}
+function render(){
+ [11,13,17].forEach(p=>document.getElementById('menu'+p).innerHTML=mains.filter(x=>x.price===p).map(x=>row(x)).join(''));
+ document.getElementById('entries').innerHTML=entries.map(x=>row(x,true)).join('');
+ updateTotals();
+}
+function changeQty(id,delta){qty[id]=Math.max(0,qty[id]+delta);if(customizations[id]&&customizations[id].length>qty[id])customizations[id].length=qty[id];document.getElementById('q-'+id).textContent=qty[id];updateTotals()}
+function updateTotals(){
+ const mainCount=mains.reduce((s,x)=>s+qty[x.id],0);
+ const entryCount=entries.reduce((s,x)=>s+qty[x.id],0);
+ const total=foodSubtotal();
+ document.getElementById('totalLine').innerHTML=`Subtotal: S/ ${total.toFixed(2)} <span>· ${mainCount} ${mainCount===1?'Menú':'Menús'} · ${entryCount} ${entryCount===1?'entrada':'entradas'}</span>`;
+ document.getElementById('cartCount').textContent=mainCount+entryCount;
+}
+let toastTimer;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+
+// Configuración de la carta pública. No requiere Firebase.
+const WHATSAPP_NUMBER = '51955519506';
+const SIDE_OPTIONS = [
+ {id:'arroz',name:'Arroz'},{id:'frejol',name:'Frejol'},{id:'menestra-verde',name:'Menestra verde'},
+ {id:'lenteja-marron',name:'Lenteja marrón'},{id:'yuca',name:'Yuca'}
+];
+// Cada porción tiene su propia configuración, aun si se repite el mismo plato.
+const customizations = Object.create(null);
+let orderMode='llevar', editing=null, menuScroll=0;
+const money=n=>'S/'+n.toFixed(2);
+const mainCount=()=>mains.reduce((s,x)=>s+qty[x.id],0);
+const entryCount=()=>entries.reduce((s,x)=>s+qty[x.id],0);
+const baseTotal=()=>mains.reduce((s,x)=>s+qty[x.id]*x.price,0);
+const excessEntries=()=>Math.max(0,entryCount()-mainCount());
+const EXTRA_ENTRY_PRICE=5, PACKAGE_PRICE=1;
+const entryExtraCost=()=>excessEntries()*EXTRA_ENTRY_PRICE;
+const foodSubtotal=()=>baseTotal()+entryExtraCost();
+const packagingCost=()=>orderMode==='mesa'?0:mainCount()*PACKAGE_PRICE;
+const orderTotal=()=>foodSubtotal()+packagingCost();
+const findItem=id=>[...mains,...entries].find(x=>x.id===id);
+const isMain=id=>mains.some(x=>x.id===id);
+function syncCustomizations(){
+ for(const item of [...mains,...entries]){
+  const arr=customizations[item.id]||(customizations[item.id]=[]);
+  if(arr.length>qty[item.id]) arr.length=qty[item.id];
+  while(arr.length<qty[item.id]) arr.push({sides:isMain(item.id)?['arroz']:[],note:''});
+ }
+}
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function tidyNote(s){return String(s||'').trim().replace(/\s+/g,' ')}
+function sideMessage(item,config){
+ if(!isMain(item.id)) return [];
+ const result=SIDE_OPTIONS.filter(s=>s.id!=='arroz'&&config.sides.includes(s.id)).map(s=>s.name.toLowerCase());
+ if(!config.sides.includes('arroz')) result.push('sin arroz');
+ return result;
+}
+function detailsText(item,config){
+ const result=sideMessage(item,config);
+ if(config.note.trim())result.push(tidyNote(config.note));
+ return result.join(', ');
+}
+function makeOrder(){
+ const m=mainCount(),e=entryCount();
+ if(!m&&!e){toast('Selecciona al menos un plato o una entrada.');return}
+ if(m!==e){
+  document.getElementById('quantityMessage').textContent='Seleccionaste '+m+' segundo(s) y '+e+' entrada(s). Cada menú incluye una entrada. '+(e>m?'Las entradas adicionales cuestan S/5.00 cada una. ':'Puedes continuar sin pedir todas las entradas. ')+'¿Deseas continuar con estas cantidades?';
+  document.getElementById('quantityDialog').showModal();return;
+ }
+ openReview();
+}
+function openReview(){
+ syncCustomizations();
+ menuScroll=window.scrollY;
+ document.querySelector('.topbar').hidden=true;
+ document.querySelector('body > main').hidden=true;
+ document.querySelector('body > .footer').hidden=true;
+ document.getElementById('reviewScreen').hidden=false;
+ renderReview();
+ window.scrollTo({top:0,behavior:'instant'});
+ document.getElementById('reviewTitle').focus({preventScroll:true});
+}
+function returnToMenu(){
+ document.getElementById('reviewScreen').hidden=true;
+ document.querySelector('.topbar').hidden=false;
+ document.querySelector('body > main').hidden=false;
+ document.querySelector('body > .footer').hidden=false;
+ window.scrollTo({top:menuScroll,behavior:'instant'});
+}
+function renderReview(){
+ syncCustomizations();
+ const m=mainCount(),e=entryCount(),extra=excessEntries();
+ document.getElementById('reviewCounts').textContent=m+' segundo'+(m===1?'':'s')+' · '+e+' entrada'+(e===1?'':'s');
+ const group=(items,title)=> {
+  const cards=[];
+  for(const item of items.filter(x=>qty[x.id]>0)){
+   customizations[item.id].forEach((c,i)=>{
+    const description=isMain(item.id)?(c.sides.length?SIDE_OPTIONS.filter(s=>c.sides.includes(s.id)).map(s=>s.name).join(' · '):'Sin acompañamientos')+(c.sides.includes('arroz')?'':' · Sin arroz'):'Entrada seleccionada';
+    const name=escapeHtml(item.name)+(qty[item.id]>1?' #'+(i+1):'');
+    cards.push('<button class="plate-card" type="button" onclick="openDish(\''+item.id+'\','+i+')"><span class="plate-qty">1×</span><span class="plate-info"><strong>'+name+'</strong><span>'+escapeHtml(description)+'</span>'+(c.note?'<span>'+escapeHtml(c.note)+'</span>':'')+'<small>Presiona para editar</small></span><span class="plate-right">'+(isMain(item.id)?money(item.price):'')+'<span>Editar ›</span></span></button>');
+   });
+  }
+  return cards.length?'<section class="review-group"><h2>'+title+'</h2><div class="review-list">'+cards.join('')+'</div></section>':'';
+ };
+ document.getElementById('reviewItems').innerHTML=group(mains,'Segundos')+group(entries,'Entradas');
+ const warning=document.getElementById('reviewWarning');
+ warning.hidden=m===e;
+ warning.textContent=extra?extra+' entrada(s) adicional(es): '+money(entryExtraCost())+' (S/5.00 cada una).':(m-e)+' menú(s) sin entrada. Se conserva el precio del menú.';
+ updateReviewPrice();
+}
+function updateReviewPrice(){
+ const m=mainCount();
+ document.getElementById('reviewTotal').textContent=money(orderTotal());
+ document.getElementById('reviewTotalLabel').textContent='Total del pedido';
+ document.getElementById('reviewTotalNote').textContent=m+' menú'+(m===1?'':'s');
+ const rows=[['Menús',baseTotal()]];
+ if(excessEntries())rows.push(['Entradas adicionales ('+excessEntries()+')',entryExtraCost()]);
+ if(orderMode!=='mesa')rows.push(['Envases ('+m+' × S/1)',packagingCost()]);
+ if(orderMode==='delivery')rows.push(['Envío',0]);
+ document.getElementById('reviewBreakdown').innerHTML=rows.map(([label,amount])=>'<div><span>'+label+'</span><strong>'+money(amount)+'</strong></div>').join('');
+}
+function chooseMode(mode){
+ if(!['llevar','mesa','delivery'].includes(mode))return;
+ orderMode=mode;
+ document.querySelectorAll('.mode-options button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ updateReviewPrice();
+}
+function openDish(id,index){
+ syncCustomizations();
+ const item=findItem(id),c=customizations[id]?.[index];
+ if(!item||!c)return;
+ editing={id,index,sides:[...c.sides]};
+ document.getElementById('editDishTitle').textContent=item.name+(qty[id]>1?' · Porción '+(index+1):'');
+ document.getElementById('sidePanel').hidden=!isMain(id);
+ document.getElementById('dishComment').value=c.note;
+ renderSideChoices();
+ document.getElementById('editDishDialog').showModal();
+}
+function renderSideChoices(){
+ const selected=editing.sides;
+ document.getElementById('sideChoices').innerHTML=SIDE_OPTIONS.map(s=>{
+  const yes=selected.includes(s.id);
+  return '<button type="button" class="side-choice" aria-pressed="'+yes+'" '+(!yes&&selected.length>=3?'disabled':'')+' onclick="toggleSide(\''+s.id+'\')">'+s.name+'<span aria-hidden="true">'+(yes?'✓':'+')+'</span></button>';
+ }).join('');
+ document.getElementById('sideCount').textContent=selected.length+' de 3 acompañamientos'+(selected.includes('arroz')?'':' · Sin arroz');
+}
+function toggleSide(id){
+ if(!editing||!isMain(editing.id)||!SIDE_OPTIONS.some(s=>s.id===id))return;
+ const selected=editing.sides;
+ if(selected.includes(id))editing.sides=selected.filter(x=>x!==id);
+ else if(selected.length<3)editing.sides.push(id);
+ renderSideChoices();
+}
+function cancelEdit(){document.getElementById('editDishDialog').close();editing=null}
+function saveDish(){
+ if(!editing)return;
+ const {id,index,sides}=editing;
+ customizations[id][index]={sides:[...sides],note:document.getElementById('dishComment').value.trim()};
+ cancelEdit();renderReview();
+}
+document.getElementById('editDishDialog').addEventListener('close',()=>{editing=null;});
+function makeMessage(){
+ syncCustomizations();
+ const modes={llevar:'para llevar',mesa:'en mesa',delivery:'por delivery'};
+ const lines=['Hola, quiero pedir '+modes[orderMode]+':',''];
+ for(const item of [...mains,...entries]){
+  const grouped=new Map();
+  for(const c of customizations[item.id]||[]){
+   const desc=detailsText(item,c);
+   grouped.set(desc,(grouped.get(desc)||0)+1);
+  }
+  for(const [desc,n] of grouped)lines.push('- '+n+' '+item.name+(desc?' ('+desc+')':''));
+ }
+ const note=tidyNote(document.getElementById('generalComment').value);
+ if(note)lines.push('','Comentario: '+note);
+ if(excessEntries())lines.push('','Entradas adicionales: '+money(entryExtraCost()));
+ if(packagingCost())lines.push('','Envases: '+money(packagingCost()));
+ if(orderMode==='delivery')lines.push('Envío: gratis');
+ lines.push('','Total: '+money(orderTotal()));
+ return lines.join('\n');
+}
+function sendOrder(){
+ if(!mainCount()&&!entryCount()){returnToMenu();toast('Tu pedido está vacío.');return}
+ const url='https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(makeMessage());
+ window.open(url,'_blank','noopener,noreferrer');
+}
+
+function resizeSceneArt(){
+ const scene=document.querySelector('.scene');
+ const w=scene.clientWidth,h=scene.clientHeight;
+ if(!w||!h)return;
+ const units=h*941/w;
+ const middle=Math.max(1,units-740-432);
+ const art=document.getElementById('sceneArt');
+ art.setAttribute('viewBox','0 0 941 '+(740+middle+432));
+ document.getElementById('sceneMid').setAttribute('height',String(middle));
+ document.getElementById('sceneBottom').setAttribute('y',String(740+middle));
+ const scale=middle/500;
+ document.getElementById('sceneMidImage').setAttribute('transform','matrix(1 0 0 '+scale+' 0 '+(740-740*scale)+')');
+ document.getElementById('sceneBottomImage').setAttribute('transform','translate(0 '+(middle-500)+')');
+}
+render();
+resizeSceneArt();
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeSceneArt).observe(document.querySelector('.scene'));
+window.addEventListener('resize',resizeSceneArt);
+if(document.fonts)document.fonts.ready.then(resizeSceneArt);
+</script>
+</body>
+</html>
