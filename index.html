@@ -181,12 +181,13 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
  .top-actions{gap:8px}
  .total-line{font-size:12px}
 }
+.chalk-empty{color:#e0d8bf;font-size:14px;margin:14px 0}.status.offline{background:#f5e8dc;color:#815239;border-color:#e2c9b3}.status.offline:before{background:#b98558}button:disabled{opacity:.48;cursor:not-allowed}
 </style>
 </head>
 <body>
 <header class="topbar">
  <div class="brand">D' KATTY <span>– MENÚ DIGITAL</span></div>
- <div class="top-actions"><div class="status">En Servicio / Abierto</div><div class="cart" aria-label="Carrito">🛒<b id="cartCount">0</b></div></div>
+ <div class="top-actions"><div class="status">Cargando carta…</div><div class="cart" aria-label="Carrito">🛒<b id="cartCount">0</b></div></div>
 </header>
 <main>
  <div class="scene">
@@ -202,12 +203,8 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
     <g clip-path="url(#sceneBottomClip)"><use id="sceneBottomImage" href="#scenePhoto"/></g>
   </svg>
   <div class="chalk-area">
-   <div class="chalk-head"><div class="menu-title"><img class="original-menu" alt="Menú" src="./titulo-menu.svg"></div><div class="base-price">S/ 11.00</div></div>
-   <section class="section" aria-label="Menú de S/ 11.00"><div id="menu11"></div></section>
-   <div class="chalk-separator"></div>
-   <section class="section"><h2 class="section-title">ESPECIALES S/ 13.00</h2><div id="menu13"></div></section>
-   <div class="chalk-separator"></div>
-   <section class="section"><h2 class="section-title">ESPECIALES S/ 17.00</h2><div id="menu17"></div></section>
+   <div class="chalk-head"><div class="menu-title"><img class="original-menu" alt="Menú" src="./titulo-menu.svg"></div><div class="base-price"></div></div>
+   <div id="menuGroups"></div>
    <div class="chalk-separator"></div>
    <h2 class="entry-title"><img class="original-entry" alt="Entrada" src="./titulo-entrada.svg"></h2><section class="section" id="entries"></section>
   </div>
@@ -268,38 +265,82 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const mains=[
- {id:'arroz-pollo',name:'Arroz c/ pollo',price:11},
- {id:'aji-gallina',name:'Ají d’ gallina',price:11},
- {id:'estofado-pollo',name:'Estofado d’ pollo',price:11},
- {id:'cau-cau',name:'Cau-cau',price:11},
- {id:'lomo-pollo',name:'Lomo d’ pollo c/ verduras',price:11},
- {id:'seco-ternera',name:'Seco d’ ternera',price:11},
- {id:'alita-broaster',name:'Alita broaster',price:13},
- {id:'churrasco',name:'Churrasco encebollado',price:13},
- {id:'cuy',name:'Cuy',price:17},
- {id:'frejolada-pato',name:'Frejolada de pato',price:17}
-];
-const entries=[
- {id:'ceviche',name:'Ceviche'},
- {id:'sopa-fideos',name:'Sopa d’ fideos y pollo'},
- {id:'papa-huancaina',name:'Papa huancaína'}
-];
-const qty={};
-[...mains,...entries].forEach(x=>qty[x.id]=0);
+let mains=[], entries=[], SIDE_OPTIONS=[];
+let menuReady=false, menuOpen=false, menuSignature='';
+const qty=Object.create(null);
+const itemId=(prefix,n)=>prefix+Array.from(n).map(c=>c.codePointAt(0).toString(16)).join('-');
+function applyPublicMenu(data, fresh=true) {
+ menuReady=!!data && fresh;
+ if(!data) { menuOpen=false; refreshPublicStatus(); return false; }
+ if(!fresh) { refreshPublicStatus(); return false; }
+ const items=(arr,prefix,priced=false)=>(Array.isArray(arr)?arr:[])
+  .filter(x=>typeof x?.nombre==='string' && x.nombre.trim() && (x.stock===null || (Number.isInteger(x.stock)&&x.stock>0)) && (!priced || (Number.isFinite(x.precio)&&x.precio>0)))
+  .map(x=>({id:prefix==='g-'&&x.nombre.toLowerCase()==='arroz'?'arroz':itemId(prefix,x.nombre),name:x.nombre,stock:x.stock,...(priced?{price:x.precio}:{})}));
+ const nextM=items(data.platos,'p-',true), nextE=items(data.entradas,'e-'), nextS=items(data.guarniciones,'g-');
+ const sig=JSON.stringify([nextM,nextE,nextS,!!data.abierto]);
+ menuOpen=!!data.abierto && (nextM.length+nextE.length>0);
+ if(sig===menuSignature){refreshPublicStatus();return false;}
+ menuSignature=sig;
+ let affected=false;
+ const previous=[...mains,...entries];
+ const newItems=[...nextM,...nextE];
+ for(const old of previous){
+  const current=newItems.find(x=>x.id===old.id);
+  if(!current){if(qty[old.id])affected=true; delete qty[old.id];delete customizations[old.id];}
+  else {
+   if(qty[old.id] && current.price!==old.price)affected=true;
+   if(current.stock!==null && qty[old.id]>current.stock){qty[old.id]=current.stock;affected=true;}
+  }
+ }
+ mains=nextM;entries=nextE;SIDE_OPTIONS=nextS;
+ for(const item of newItems)if(qty[item.id]===undefined)qty[item.id]=0;
+ for(const arr of Object.values(customizations))for(const c of arr){
+  const valid=c.sides.filter(id=>nextS.some(s=>s.id===id));
+  if(valid.length!==c.sides.length)affected=true;
+  c.sides=valid;
+ }
+ syncCustomizations();
+ if(editing){cancelEdit();affected=true;}
+ const dialog=document.getElementById('quantityDialog');
+ if(dialog.open)dialog.close();
+ render();
+ if(!document.getElementById('reviewScreen').hidden)renderReview();
+ refreshPublicStatus();
+ if(affected)toast('La carta cambió. Revisa las cantidades y los acompañamientos de tu pedido.');
+ return affected;
+}
+function refreshPublicStatus(){
+ const el=document.querySelector('.status');
+ el.textContent=!menuReady?'Carta no disponible':menuOpen?'En Servicio / Abierto':'Menú agotado';
+ el.classList.toggle('offline',!menuReady||!menuOpen);
+ document.querySelector('.order-btn').disabled=!menuReady||!menuOpen;
+ document.getElementById('sendOrder').disabled=!menuReady||!menuOpen;
+}
 function row(item,isEntry=false){
  return `<div class="dish-row ${isEntry?'entry-row':''}">
-  <div class="dish-label"><span class="dish-dot">•</span><span>${item.name}</span></div>
-  <div class="qty"><button type="button" aria-label="Restar ${item.name}" onclick="changeQty('${item.id}',-1)">−</button>
-  <output id="q-${item.id}">0</output><button type="button" aria-label="Agregar ${item.name}" onclick="changeQty('${item.id}',1)">+</button></div>
+  <div class="dish-label"><span class="dish-dot">•</span><span>${escapeHtml(item.name)}</span></div>
+  <div class="qty"><button type="button" aria-label="Restar ${escapeHtml(item.name)}" onclick="changeQty('${item.id}',-1)">−</button>
+  <output id="q-${item.id}">${qty[item.id]||0}</output><button type="button" aria-label="Agregar ${escapeHtml(item.name)}" id="add-${item.id}" ${item.stock!==null&&qty[item.id]>=item.stock?'disabled':''} onclick="changeQty('${item.id}',1)">+</button></div>
  </div>`;
 }
 function render(){
- [11,13,17].forEach(p=>document.getElementById('menu'+p).innerHTML=mains.filter(x=>x.price===p).map(x=>row(x)).join(''));
- document.getElementById('entries').innerHTML=entries.map(x=>row(x,true)).join('');
+ const tiers=[...new Set(mains.map(x=>x.price))].sort((a,b)=>a-b);
+ document.querySelector('.base-price').textContent=tiers.length?'S/ '+tiers[0].toFixed(2):'';
+ document.getElementById('menuGroups').innerHTML=tiers.map((p,i)=>(i?'<div class="chalk-separator"></div>':'')+'<section class="section">'+(i?'<h2 class="section-title">ESPECIALES S/ '+p.toFixed(2)+'</h2>':'')+mains.filter(x=>x.price===p).map(x=>row(x)).join('')+'</section>').join('')||'<p class="chalk-empty">Sin segundos disponibles.</p>';
+ document.getElementById('entries').innerHTML=entries.map(x=>row(x,true)).join('')||'<p class="chalk-empty">Sin entradas disponibles.</p>';
  updateTotals();
 }
-function changeQty(id,delta){qty[id]=Math.max(0,qty[id]+delta);if(customizations[id]&&customizations[id].length>qty[id])customizations[id].length=qty[id];document.getElementById('q-'+id).textContent=qty[id];updateTotals()}
+function changeQty(id,delta){
+ if(!menuReady||!menuOpen){toast('Espera la conexión con la carta.');return;}
+ const item=findItem(id);if(!item)return;
+ const next=Math.max(0,(qty[id]||0)+delta);
+ if(item.stock!==null&&next>item.stock){toast('No quedan más porciones de este plato.');return;}
+ qty[id]=next;
+ if(customizations[id]&&customizations[id].length>next)customizations[id].length=next;
+ document.getElementById('q-'+id).textContent=next;
+ document.getElementById('add-'+id).disabled=item.stock!==null&&next>=item.stock;
+ updateTotals();
+}
 function updateTotals(){
  const mainCount=mains.reduce((s,x)=>s+qty[x.id],0);
  const entryCount=entries.reduce((s,x)=>s+qty[x.id],0);
@@ -310,12 +351,8 @@ function updateTotals(){
 let toastTimer;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
 
-// Configuración de la carta pública. No requiere Firebase.
+// Carta pública sincronizada desde Firestore.
 const WHATSAPP_NUMBER = '51955519506';
-const SIDE_OPTIONS = [
- {id:'arroz',name:'Arroz'},{id:'frejol',name:'Frejol'},{id:'menestra-verde',name:'Menestra verde'},
- {id:'lenteja-marron',name:'Lenteja marrón'},{id:'yuca',name:'Yuca'}
-];
 // Cada porción tiene su propia configuración, aun si se repite el mismo plato.
 const customizations = Object.create(null);
 let orderMode='llevar', editing=null, menuScroll=0;
@@ -335,7 +372,7 @@ function syncCustomizations(){
  for(const item of [...mains,...entries]){
   const arr=customizations[item.id]||(customizations[item.id]=[]);
   if(arr.length>qty[item.id]) arr.length=qty[item.id];
-  while(arr.length<qty[item.id]) arr.push({sides:isMain(item.id)?['arroz']:[],note:''});
+  while(arr.length<qty[item.id]) arr.push({sides:isMain(item.id)&&SIDE_OPTIONS.some(s=>s.id==='arroz')?['arroz']:[],note:''});
  }
 }
 function escapeHtml(s){
@@ -354,6 +391,7 @@ function detailsText(item,config){
  return result.join(', ');
 }
 function makeOrder(){
+ if(!menuReady||!menuOpen){toast("Carta no disponible. Intenta nuevamente.");return;}
  const m=mainCount(),e=entryCount();
  if(!m&&!e){toast('Selecciona al menos un plato o una entrada.');return}
  if(m!==e){
@@ -363,6 +401,7 @@ function makeOrder(){
  openReview();
 }
 function openReview(){
+ if(!menuReady||!menuOpen)return;
  syncCustomizations();
  menuScroll=window.scrollY;
  document.querySelector('.topbar').hidden=true;
@@ -433,7 +472,7 @@ function renderSideChoices(){
  const selected=editing.sides;
  document.getElementById('sideChoices').innerHTML=SIDE_OPTIONS.map(s=>{
   const yes=selected.includes(s.id);
-  return '<button type="button" class="side-choice" aria-pressed="'+yes+'" '+(!yes&&selected.length>=3?'disabled':'')+' onclick="toggleSide(\''+s.id+'\')">'+s.name+'<span aria-hidden="true">'+(yes?'✓':'+')+'</span></button>';
+  return '<button type="button" class="side-choice" aria-pressed="'+yes+'" '+(!yes&&selected.length>=3?'disabled':'')+' onclick="toggleSide(\''+s.id+'\')">'+escapeHtml(s.name)+'<span aria-hidden="true">'+(yes?'✓':'+')+'</span></button>';
  }).join('');
  document.getElementById('sideCount').textContent=selected.length+' de 3 acompañamientos'+(selected.includes('arroz')?'':' · Sin arroz');
 }
@@ -472,10 +511,23 @@ function makeMessage(){
  lines.push('','Total: '+money(orderTotal()));
  return lines.join('\n');
 }
-function sendOrder(){
+async function sendOrder(){
+ if(!menuReady||!menuOpen||!navigator.onLine){toast('No hay conexión con la carta.');return;}
+ const before=makeMessage();
+ try{
+  const snap=await window.checkPublicMenu();
+  if(!snap.exists()){applyPublicMenu(null,false);toast('La carta no está disponible.');return;}
+  const affected=applyPublicMenu(snap.data(),true);
+  if(affected||!menuOpen||before!==makeMessage()){toast('La disponibilidad cambió. Revisa tu pedido y vuelve a enviar.');return;}
+ }catch(err){console.error(err);applyPublicMenu(null,false);toast('No se pudo verificar la disponibilidad.');return;}
+ const sideCounts={};
+ for(const item of mains)for(const c of customizations[item.id]||[])for(const side of c.sides)sideCounts[side]=(sideCounts[side]||0)+1;
+ const missing=SIDE_OPTIONS.find(s=>s.stock!==null&&(sideCounts[s.id]||0)>s.stock);
+ if(missing){toast('No hay suficientes porciones de '+missing.name+'. Modifica el pedido.');return;}
+
  if(!mainCount()&&!entryCount()){returnToMenu();toast('Tu pedido está vacío.');return}
  const url='https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(makeMessage());
- window.open(url,'_blank','noopener,noreferrer');
+ window.location.assign(url);
 }
 
 function resizeSceneArt(){
@@ -493,10 +545,34 @@ function resizeSceneArt(){
  document.getElementById('sceneBottomImage').setAttribute('transform','translate(0 '+(middle-500)+')');
 }
 render();
+refreshPublicStatus();
+document.querySelector('.status').textContent='Cargando carta…';
 resizeSceneArt();
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeSceneArt).observe(document.querySelector('.scene'));
 window.addEventListener('resize',resizeSceneArt);
 if(document.fonts)document.fonts.ready.then(resizeSceneArt);
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+      apiKey: "AIzaSyDXpW0vXTozBFQMpqud_87wy9xnCZiMnMA",
+      authDomain: "d-katty.firebaseapp.com",
+      projectId: "d-katty",
+      storageBucket: "d-katty.firebasestorage.app",
+      messagingSenderId: "471385782817",
+      appId: "1:471385782817:web:4024a6e6ed7b8548090160",
+      measurementId: "G-QRWVKT83GB"
+    };
+const db=getFirestore(initializeApp(firebaseConfig));
+const publicRef=doc(db,'menu_publico','hoy');
+window.checkPublicMenu=()=>getDocFromServer(publicRef);
+onSnapshot(publicRef,{includeMetadataChanges:true},snap=>{
+ if(!snap.exists()){applyPublicMenu(null,false);return;}
+ applyPublicMenu(snap.data(),!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites);
+},err=>{console.error('Carta pública:',err);applyPublicMenu(null,false);});
+window.addEventListener('offline',()=>applyPublicMenu(null,false));
+window.addEventListener('online',()=>getDocFromServer(publicRef).then(s=>applyPublicMenu(s.exists()?s.data():null,true)).catch(()=>applyPublicMenu(null,false)));
 </script>
 </body>
 </html>
