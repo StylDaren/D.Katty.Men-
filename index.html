@@ -232,6 +232,7 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
     <button type="button" data-mode="delivery" aria-pressed="false" onclick="chooseMode('delivery')"><span aria-hidden="true">🛵</span>Delivery<small>Envío gratis · envase S/1</small></button>
    </div>
   </section>
+  <section class="review-panel"><label for="orderAlias" class="review-field">Apodo o nombre (opcional)</label><input id="orderAlias" class="review-note" maxlength="60" placeholder="Ej. José" style="width:100%;min-height:42px"></section>
   <section class="review-panel"><label for="generalComment" class="review-field">Comentario general (opcional)</label><textarea id="generalComment" class="review-note" maxlength="450" placeholder="Ej. recoger a las 12:30, sin cebolla en las entradas, indicaciones de entrega…"></textarea></section>
  </div>
  <footer class="review-footer">
@@ -275,7 +276,7 @@ function applyPublicMenu(data, fresh=true) {
  if(!fresh) { refreshPublicStatus(); return false; }
  const items=(arr,prefix,priced=false)=>(Array.isArray(arr)?arr:[])
   .filter(x=>typeof x?.nombre==='string' && x.nombre.trim() && (x.stock===null || (Number.isInteger(x.stock)&&x.stock>0)) && (!priced || (Number.isFinite(x.precio)&&x.precio>0)))
-  .map(x=>({id:prefix==='g-'&&x.nombre.toLowerCase()==='arroz'?'arroz':itemId(prefix,x.nombre),name:x.nombre,stock:x.stock,...(priced?{price:x.precio}:{})}));
+  .map(x=>({id:prefix==='g-'&&x.nombre.toLowerCase()==='arroz'?'arroz':itemId(prefix,x.nombre),name:x.nombre,stock:x.stock,...(priced?{price:x.precio,allowed:Array.isArray(x.guarniciones)?x.guarniciones:null}:{})}));
  const nextM=items(data.platos,'p-',true), nextE=items(data.entradas,'e-'), nextS=items(data.guarniciones,'g-');
  const sig=JSON.stringify([nextM,nextE,nextS,!!data.abierto]);
  menuOpen=!!data.abierto && (nextM.length+nextE.length>0);
@@ -294,8 +295,8 @@ function applyPublicMenu(data, fresh=true) {
  }
  mains=nextM;entries=nextE;SIDE_OPTIONS=nextS;
  for(const item of newItems)if(qty[item.id]===undefined)qty[item.id]=0;
- for(const arr of Object.values(customizations))for(const c of arr){
-  const valid=c.sides.filter(id=>nextS.some(s=>s.id===id));
+ for(const [id,arr] of Object.entries(customizations))for(const c of arr){
+  const valid=c.sides.filter(sid=>sideOptionsFor(id).some(s=>s.id===sid));
   if(valid.length!==c.sides.length)affected=true;
   c.sides=valid;
  }
@@ -368,11 +369,12 @@ const packagingCost=()=>orderMode==='mesa'?0:mainCount()*PACKAGE_PRICE;
 const orderTotal=()=>foodSubtotal()+packagingCost();
 const findItem=id=>[...mains,...entries].find(x=>x.id===id);
 const isMain=id=>mains.some(x=>x.id===id);
+const sideOptionsFor=id=>{const p=mains.find(x=>x.id===id);return p?SIDE_OPTIONS.filter(s=>!Array.isArray(p.allowed)||p.allowed.includes(s.name)):[];};
 function syncCustomizations(){
  for(const item of [...mains,...entries]){
   const arr=customizations[item.id]||(customizations[item.id]=[]);
   if(arr.length>qty[item.id]) arr.length=qty[item.id];
-  while(arr.length<qty[item.id]) arr.push({sides:isMain(item.id)&&SIDE_OPTIONS.some(s=>s.id==='arroz')?['arroz']:[],note:''});
+  while(arr.length<qty[item.id]) arr.push({sides:isMain(item.id)&&sideOptionsFor(item.id).some(s=>s.id==='arroz')?['arroz']:[],note:''});
  }
 }
 function escapeHtml(s){
@@ -470,14 +472,14 @@ function openDish(id,index){
 }
 function renderSideChoices(){
  const selected=editing.sides;
- document.getElementById('sideChoices').innerHTML=SIDE_OPTIONS.map(s=>{
+ document.getElementById('sideChoices').innerHTML=sideOptionsFor(editing.id).map(s=>{
   const yes=selected.includes(s.id);
   return '<button type="button" class="side-choice" aria-pressed="'+yes+'" '+(!yes&&selected.length>=3?'disabled':'')+' onclick="toggleSide(\''+s.id+'\')">'+escapeHtml(s.name)+'<span aria-hidden="true">'+(yes?'✓':'+')+'</span></button>';
  }).join('');
  document.getElementById('sideCount').textContent=selected.length+' de 3 acompañamientos'+(selected.includes('arroz')?'':' · Sin arroz');
 }
 function toggleSide(id){
- if(!editing||!isMain(editing.id)||!SIDE_OPTIONS.some(s=>s.id===id))return;
+ if(!editing||!isMain(editing.id)||!sideOptionsFor(editing.id).some(s=>s.id===id))return;
  const selected=editing.sides;
  if(selected.includes(id))editing.sides=selected.filter(x=>x!==id);
  else if(selected.length<3)editing.sides.push(id);
@@ -503,6 +505,8 @@ function makeMessage(){
   }
   for(const [desc,n] of grouped)lines.push('- '+n+' '+item.name+(desc?' ('+desc+')':''));
  }
+ const alias=tidyNote(document.getElementById('orderAlias').value);
+ if(alias)lines.push('','Apodo: '+alias);
  const note=tidyNote(document.getElementById('generalComment').value);
  if(note)lines.push('','Comentario: '+note);
  if(excessEntries())lines.push('','Entradas adicionales: '+money(entryExtraCost()));
