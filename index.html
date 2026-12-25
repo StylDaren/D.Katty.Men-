@@ -182,6 +182,7 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
  .total-line{font-size:12px}
 }
 .chalk-empty{color:#e0d8bf;font-size:14px;margin:14px 0}.status.offline{background:#f5e8dc;color:#815239;border-color:#e2c9b3}.status.offline:before{background:#b98558}button:disabled{opacity:.48;cursor:not-allowed}
+.web-order-status{max-width:710px;margin:12px auto;padding:15px;border:1px solid #d1c2ac;border-radius:14px;background:#fcf9f4;color:#40392e;box-shadow:0 2px 8px #0001;font-size:14px}.web-order-status[hidden]{display:none}.web-status-top{display:flex;justify-content:space-between;gap:10px;align-items:center}.web-order-status p{margin:8px 0;line-height:1.45}.web-order-status button{background:#587363;color:white;border:0;padding:10px 14px;border-radius:9px;font-weight:700}.web-order-status button[hidden]{display:none}.web-order-status[data-state="aceptado"]{border-color:#86a58d;background:#e6efe4}.web-order-status[data-state="rechazado"]{border-color:#d5ac97;background:#fae8df}@media(max-width:740px){.web-order-status{margin:10px 12px}}
 </style>
 </head>
 <body>
@@ -189,6 +190,10 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
  <div class="brand">D' KATTY <span>– MENÚ DIGITAL</span></div>
  <div class="top-actions"><div class="status">Cargando carta…</div><div class="cart" aria-label="Carrito">🛒<b id="cartCount">0</b></div></div>
 </header>
+<section id="webOrderStatus" hidden class="web-order-status" aria-live="polite">
+ <div class="web-status-top"><strong id="webStatusTitle"></strong><span id="webStatusCode"></span></div>
+ <p id="webStatusInfo"></p><button id="webWhatsApp" type="button" onclick="sendWebNotice()">Avisar por WhatsApp</button>
+</section>
 <main>
  <div class="scene">
   <svg class="scene-art" id="sceneArt" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 941 1672" preserveAspectRatio="none" aria-hidden="true">
@@ -233,14 +238,15 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
    </div>
   </section>
   <section class="review-panel"><label for="orderAlias" class="review-field">Apodo o nombre (opcional)</label><input id="orderAlias" class="review-note" maxlength="60" placeholder="Ej. José" style="width:100%;min-height:42px"></section>
+  <section class="review-panel" id="deliveryAddressPanel" hidden><label for="deliveryAddress" class="review-field">Dirección / referencia de entrega (opcional)</label><input id="deliveryAddress" class="review-note" maxlength="180" placeholder="Calle, número, referencia" style="width:100%;min-height:42px"></section>
   <section class="review-panel"><label for="generalComment" class="review-field">Comentario general (opcional)</label><textarea id="generalComment" class="review-note" maxlength="450" placeholder="Ej. recoger a las 12:30, sin cebolla en las entradas, indicaciones de entrega…"></textarea></section>
  </div>
  <footer class="review-footer">
   <div class="review-footer-inner">
    <div id="reviewBreakdown" class="review-breakdown"></div>
    <div class="review-total"><div><b id="reviewTotalLabel">Total del pedido</b><span id="reviewTotalNote"></span></div><strong id="reviewTotal">S/0.00</strong></div>
-   <div class="review-actions"><button type="button" class="review-secondary" onclick="returnToMenu()">Volver a pedir</button><button type="button" id="sendOrder" class="review-primary" onclick="sendOrder()">Enviar mensaje →</button></div>
-   <p class="review-status">Se abrirá WhatsApp con tu pedido listo para enviar.</p>
+   <div class="review-actions"><button type="button" class="review-secondary" onclick="returnToMenu()">Volver a pedir</button><button type="button" id="sendOrder" class="review-primary" onclick="sendOrder()">Enviar pedido →</button></div>
+   <p class="review-status">Caja revisará tu pedido antes de enviarlo a cocina. Consulta el estado en este navegador.</p>
   </div>
  </footer>
 </section>
@@ -252,7 +258,7 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
    <div id="sideChoices" class="side-grid"></div><div id="sideCount" class="side-count" aria-live="polite"></div>
    <p>Las presas son aleatorias según disponibilidad.</p>
   </div>
-  <label for="dishComment" class="review-field">Indicación para este pedido (opcional)</label><textarea id="dishComment" class="review-note" maxlength="180" placeholder="Ej. sin cebolla, poco picante…"></textarea>
+  <label for="dishComment" class="review-field">Indicación para este pedido (opcional)</label><textarea id="dishComment" maxlength="240" class="review-note" placeholder="Ej. sin cebolla, poco picante…"></textarea>
   <div class="dialog-actions"><button type="button" class="review-secondary" onclick="cancelEdit()">Cancelar</button><button type="button" class="review-primary" onclick="saveDish()">Guardar cambios</button></div>
  </div>
 </dialog>
@@ -268,6 +274,7 @@ main{width:min(100%,680px);margin:0 auto;padding:14px 0 20px}
 <script>
 let mains=[], entries=[], SIDE_OPTIONS=[];
 let menuReady=false, menuOpen=false, menuSignature='';
+let webOrder=null,webOrderFresh=false,sendingWeb=false;
 const qty=Object.create(null);
 const itemId=(prefix,n)=>prefix+Array.from(n).map(c=>c.codePointAt(0).toString(16)).join('-');
 function applyPublicMenu(data, fresh=true) {
@@ -315,7 +322,7 @@ function refreshPublicStatus(){
  el.textContent=!menuReady?'Carta no disponible':menuOpen?'En Servicio / Abierto':'Menú agotado';
  el.classList.toggle('offline',!menuReady||!menuOpen);
  document.querySelector('.order-btn').disabled=!menuReady||!menuOpen;
- document.getElementById('sendOrder').disabled=!menuReady||!menuOpen;
+ document.getElementById('sendOrder').disabled=!menuReady||!menuOpen||sendingWeb||webOrder?.estado==='pendiente';
 }
 function row(item,isEntry=false){
  return `<div class="dish-row ${isEntry?'entry-row':''}">
@@ -456,6 +463,7 @@ function updateReviewPrice(){
 function chooseMode(mode){
  if(!['llevar','mesa','delivery'].includes(mode))return;
  orderMode=mode;
+ document.getElementById('deliveryAddressPanel').hidden=mode!=='delivery';
  document.querySelectorAll('.mode-options button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
  updateReviewPrice();
 }
@@ -515,23 +523,78 @@ function makeMessage(){
  lines.push('','Total: '+money(orderTotal()));
  return lines.join('\n');
 }
+function buildWebPayload(){
+ syncCustomizations();
+ const grouped=new Map();
+ for(const item of [...mains,...entries])for(const c of customizations[item.id]||[]){
+  const line={nombre:item.name,tipo:isMain(item.id)?"plato":"entrada",cantidad:1,guarniciones:sideOptionsFor(item.id).filter(s=>c.sides.includes(s.id)).map(s=>s.name),nota:tidyNote(c.note).slice(0,240)};
+  const key=JSON.stringify([line.nombre,line.tipo,line.guarniciones,line.nota]);
+  if(grouped.has(key))grouped.get(key).cantidad++;else grouped.set(key,line);
+ }
+ const items=[...grouped.values()];
+ if(!items.length||items.length>12||items.some(i=>i.cantidad>30)||mainCount()+entryCount()>40)throw new Error("ORDER_LIMIT");
+ return {modalidad:orderMode,apodo:tidyNote(document.getElementById("orderAlias").value).slice(0,60),direccion:orderMode==="delivery"?tidyNote(document.getElementById("deliveryAddress").value).slice(0,180):"",comentario:tidyNote(document.getElementById("generalComment").value).slice(0,450),items,totalCentimos:Math.round(orderTotal()*100)};
+}
+function renderWebStatus(data,fresh){
+ webOrder=data;webOrderFresh=fresh;
+ const panel=document.getElementById("webOrderStatus");panel.hidden=!data;
+ if(data){
+  const state=data.estado,code=String(data.solicitudId||"").slice(-8).toUpperCase();
+  panel.dataset.state=state;
+  document.getElementById("webStatusTitle").textContent=state==="aceptado"?"Pedido aceptado":state==="rechazado"?"Pedido rechazado":"Pedido pendiente";
+  document.getElementById("webStatusCode").textContent="#"+code;
+  document.getElementById("webStatusInfo").textContent=(!fresh?"Último estado conocido · ":"")+(state==="aceptado"?"Caja confirmó tu pedido y lo envió a cocina. Total: "+money(data.totalConfirmadoCentimos/100)+".":state==="rechazado"?(data.motivo||"No disponible por el momento.")+" Puedes efectuar un nuevo pedido.":"Tu pedido llegó a caja. Espera su confirmación; aún no se ha reservado stock.");
+  document.getElementById("webWhatsApp").hidden=state==="rechazado";
+ }
+ refreshPublicStatus();
+}
+function sendWebNotice(){
+ if(!webOrder)return;
+ const r=webOrder, code=String(r.solicitudId||"").slice(-8).toUpperCase();
+ const mode={mesa:"en mesa",llevar:"para llevar",delivery:"por delivery"}[r.modalidad];
+ const lines=["Hola, envié el pedido web #"+code+" ("+mode+").",""];
+ for(const i of r.items||[]){
+  const sides=(i.guarniciones||[]).filter(g=>g!=="Arroz").map(g=>g.toLowerCase());
+  if(i.tipo==="plato"&&!(i.guarniciones||[]).includes("Arroz"))sides.push("sin arroz");
+  if(i.nota)sides.push(i.nota);
+  lines.push("- "+i.cantidad+" "+i.nombre+(sides.length?" ("+sides.join(", ")+")":""));
+ }
+ if(r.apodo)lines.push("","Apodo: "+r.apodo);
+ if(r.direccion)lines.push("Dirección: "+r.direccion);
+ if(r.comentario)lines.push("Comentario: "+r.comentario);
+ lines.push("","Total: "+money((r.estado==="aceptado"?r.totalConfirmadoCentimos:r.totalCentimos)/100));
+ window.open("https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(lines.join("\n")),"_blank","noopener,noreferrer");
+}
 async function sendOrder(){
- if(!menuReady||!menuOpen||!navigator.onLine){toast('No hay conexión con la carta.');return;}
- const before=makeMessage();
+ if(sendingWeb)return;
+ if(webOrder?.estado==="pendiente"){toast("Ya tienes un pedido pendiente. Espera su confirmación.");return;}
+ if(!menuReady||!menuOpen||!navigator.onLine){toast("No hay conexión con la carta.");return;}
+ let initial;
+ try{initial=buildWebPayload();}catch(err){toast("Máximo 40 productos y 12 combinaciones distintas por pedido.");return;}
+ sendingWeb=true;refreshPublicStatus();document.getElementById("sendOrder").textContent="Enviando…";
  try{
   const snap=await window.checkPublicMenu();
-  if(!snap.exists()){applyPublicMenu(null,false);toast('La carta no está disponible.');return;}
-  const affected=applyPublicMenu(snap.data(),true);
-  if(affected||!menuOpen||before!==makeMessage()){toast('La disponibilidad cambió. Revisa tu pedido y vuelve a enviar.');return;}
- }catch(err){console.error(err);applyPublicMenu(null,false);toast('No se pudo verificar la disponibilidad.');return;}
- const sideCounts={};
- for(const item of mains)for(const c of customizations[item.id]||[])for(const side of c.sides)sideCounts[side]=(sideCounts[side]||0)+1;
- const missing=SIDE_OPTIONS.find(s=>s.stock!==null&&(sideCounts[s.id]||0)>s.stock);
- if(missing){toast('No hay suficientes porciones de '+missing.name+'. Modifica el pedido.');return;}
-
- if(!mainCount()&&!entryCount()){returnToMenu();toast('Tu pedido está vacío.');return}
- const url='https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(makeMessage());
- window.location.assign(url);
+  if(!snap.exists()){applyPublicMenu(null,false);throw new Error("MENU_OFF");}
+  const affected=applyPublicMenu(snap.data(),true),payload=buildWebPayload();
+  if(affected||!menuOpen||JSON.stringify(initial)!==JSON.stringify(payload)){toast("La carta cambió. Revisa tu pedido y vuelve a enviar.");return;}
+  const sideCounts={};
+  for(const i of payload.items)for(const g of i.guarniciones)sideCounts[g]=(sideCounts[g]||0)+i.cantidad;
+  const missing=SIDE_OPTIONS.find(s=>s.stock!==null&&(sideCounts[s.name]||0)>s.stock);
+  if(missing){toast("No hay suficientes porciones de "+missing.name+". Modifica el pedido.");return;}
+  const result=await window.submitWebOrder(payload);
+  if(webOrder?.solicitudId!==result.solicitudId||webOrder?.estado==="pendiente")renderWebStatus(result,true);
+  for(const id of Object.keys(qty))qty[id]=0;
+  for(const id of Object.keys(customizations))delete customizations[id];
+  document.getElementById("generalComment").value="";document.getElementById("deliveryAddress").value="";
+  render();returnToMenu();window.scrollTo({top:0,behavior:"smooth"});
+  toast("Pedido enviado a caja. Espera su confirmación.");
+ }catch(err){
+  console.error("Pedido web:",err);
+  if(err.message==="PENDING") {returnToMenu();window.scrollTo({top:0,behavior:"smooth"});toast("Ya tienes un pedido pendiente.");}
+  else if(err.message==="ORDER_LIMIT")toast("Máximo 40 productos y 12 combinaciones distintas.");
+  else if(err.code==="auth/operation-not-allowed")toast("El restaurante todavía no habilitó los pedidos web.");
+  else toast("No se confirmó el envío. Revisa tu estado antes de reintentar.");
+ }finally{sendingWeb=false;document.getElementById("sendOrder").textContent="Enviar pedido →";refreshPublicStatus();}
 }
 
 function resizeSceneArt(){
@@ -558,7 +621,7 @@ if(document.fonts)document.fonts.ready.then(resizeSceneArt);
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, onSnapshot, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, onSnapshot, getDocFromServer, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig = {
       apiKey: "AIzaSyDXpW0vXTozBFQMpqud_87wy9xnCZiMnMA",
       authDomain: "d-katty.firebaseapp.com",
@@ -568,7 +631,39 @@ const firebaseConfig = {
       appId: "1:471385782817:web:4024a6e6ed7b8548090160",
       measurementId: "G-QRWVKT83GB"
     };
-const db=getFirestore(initializeApp(firebaseConfig));
+import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+// Nombre de app distinto: no comparte la sesión de Authentication del POS.
+const publicApp=initializeApp(firebaseConfig,"dkatty-public-orders");
+const db=getFirestore(publicApp),customerAuth=getAuth(publicApp);
+let statusUnsub=null;
+const authReady=new Promise(resolve=>{const off=onAuthStateChanged(customerAuth,()=>{off();resolve();},()=>resolve());});
+onAuthStateChanged(customerAuth,user=>{
+ if(statusUnsub){statusUnsub();statusUnsub=null;}
+ if(!user?.isAnonymous)return;
+ statusUnsub=onSnapshot(doc(db,"pedidos_web",user.uid),{includeMetadataChanges:true},snap=>{
+  renderWebStatus(snap.exists()?snap.data():null,!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites);
+ },err=>{console.error("Estado pedido:",err);if(webOrder)renderWebStatus(webOrder,false);});
+});
+window.submitWebOrder=async payload=>{
+ await authReady;
+ if(!customerAuth.currentUser){
+  await setPersistence(customerAuth,browserLocalPersistence);
+  await signInAnonymously(customerAuth);
+ }
+ const user=customerAuth.currentUser;
+ if(!user?.isAnonymous)throw new Error("INVALID_SESSION");
+ const ref=doc(db,"pedidos_web",user.uid);
+ const solicitudId=crypto.randomUUID().replace(/-/g,"");
+ const request={...payload,solicitudId,estado:"pendiente",creadoEn:serverTimestamp()};
+ await runTransaction(db,async tx=>{
+  const old=await tx.get(ref);
+  if(old.exists()&&old.data().estado==="pendiente"){
+   renderWebStatus(old.data(),true);throw new Error("PENDING");
+  }
+  tx.set(ref,request);
+ });
+ return {...payload,solicitudId,estado:"pendiente"};
+};
 const publicRef=doc(db,'menu_publico','hoy');
 window.checkPublicMenu=()=>getDocFromServer(publicRef);
 onSnapshot(publicRef,{includeMetadataChanges:true},snap=>{
